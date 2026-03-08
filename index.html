@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlayVerse</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--header:#020617;--text:white}
+body{margin:0;font-family:Arial;background:var(--bg);color:var(--text)}
+header{background:var(--header);padding:18px;text-align:center}
+header h1{margin:0}
+nav{display:flex;justify-content:center;background:#111827;padding:10px;gap:10px}
+nav button{padding:8px 14px;border:none;border-radius:8px;background:#334155;color:white;cursor:pointer}
+.container{max-width:1400px;margin:auto;padding:20px}
+
+.section{margin-bottom:40px}
+.section h2{margin-bottom:15px}
+
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.card{background:var(--card);border-radius:12px;overflow:hidden;cursor:pointer;transition:.15s;position:relative}
+.card:hover{transform:scale(1.05)}
+.thumb{width:100%;height:120px;object-fit:cover}
+.title{padding:10px;text-align:center;font-weight:bold}
+
+.fav{position:absolute;top:8px;right:8px;background:black;padding:4px 8px;border-radius:6px;font-size:12px}
+
+/* GAME PAGE */
+.game-page{display:none}
+.game-layout{display:grid;grid-template-columns:3fr 1fr;gap:20px}
+.player{background:black;border-radius:12px;overflow:hidden}
+.player iframe{width:100%;height:520px;border:none}
+.game-info{background:var(--card);padding:16px;border-radius:12px}
+
+.related{margin-top:30px}
+.related-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.small-card{background:var(--card);border-radius:10px;overflow:hidden;cursor:pointer}
+.small-card img{width:100%;height:80px;object-fit:cover}
+.small-card div{text-align:center;padding:6px;font-size:12px}
+
+.back{margin-bottom:15px;display:inline-block;background:#334155;padding:8px 14px;border-radius:8px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🎮 PlayVerse</h1>
+<p>Free browser games portal</p>
+</header>
+
+<nav>
+<button onclick="showHome()">Home</button>
+<button onclick="showFavorites()">Favorites</button>
+</nav>
+
+<div class="container">
+
+<!-- HOME -->
+<div id="home">
+
+<div class="section">
+<h2>🔥 Trending Games</h2>
+<div class="games" id="trending"></div>
+</div>
+
+<div class="section">
+<h2>🎮 Popular Games</h2>
+<div class="games" id="popular"></div>
+</div>
+
+<div class="section">
+<h2>🆕 New Games</h2>
+<div class="games" id="new"></div>
+</div>
+
+</div>
+
+<!-- FAVORITES -->
+<div id="favorites" style="display:none">
+<h2>⭐ Your Favorite Games</h2>
+<div class="games" id="favGrid"></div>
+</div>
+
+<!-- GAME PAGE -->
+<div id="gamePage" class="game-page">
+<div class="back" onclick="showHome()">⬅ Back</div>
+
+<div class="game-layout">
+
+<div class="player">
+<iframe id="gameFrame"></iframe>
+</div>
+
+<div class="game-info">
+<h2 id="gameTitle"></h2>
+<p>Play instantly in your browser.</p>
+</div>
+
+</div>
+
+<div class="related">
+<h3>More Games</h3>
+<div class="related-grid" id="related"></div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const games=[
+{name:"Electron Dash",url:"https://www.crazygames.com/embed/electron-dash",thumb:"https://images.crazygames.com/games/electron-dash/cover-16x9.png"},
+{name:"Run 3",url:"https://www.crazygames.com/embed/run-3",thumb:"https://images.crazygames.com/games/run-3/cover-16x9.png"},
+{name:"Drift Hunters",url:"https://www.crazygames.com/embed/drift-hunters",thumb:"https://images.crazygames.com/games/drift-hunters/cover-16x9.png"},
+{name:"Moto X3M",url:"https://www.crazygames.com/embed/moto-x3m",thumb:"https://images.crazygames.com/games/moto-x3m/cover-16x9.png"},
+{name:"Crazy Flips 3D",url:"https://www.crazygames.com/embed/crazy-flips-3d",thumb:"https://images.crazygames.com/games/crazy-flips-3d/cover-16x9.png"},
+{name:"Count Masters",url:"https://www.crazygames.com/embed/count-masters-stickman-games",thumb:"https://images.crazygames.com/games/count-masters-stickman-games/cover-16x9.png"},
+{name:"Space Waves",url:"https://www.crazygames.com/embed/space-waves",thumb:"https://images.crazygames.com/games/space-waves/cover-16x9.png"},
+{name:"Dig Out of Prison",url:"https://www.crazygames.com/embed/dig-out-of-prison",thumb:"https://images.crazygames.com/games/dig-out-of-prison/cover-16x9.png"}
+]
+
+let favorites=JSON.parse(localStorage.getItem("favorites")||"[]")
+
+function gameCard(g){
+const fav=favorites.includes(g.name)?"⭐":"☆"
+return `
+<div class="card" onclick="openGame('${g.name}')">
+<div class="fav" onclick="toggleFav(event,'${g.name}')">${fav}</div>
+<img class="thumb" src="${g.thumb}">
+<div class="title">${g.name}</div>
+</div>`
+}
+
+function renderSections(){
+
+const trending=document.getElementById("trending")
+const popular=document.getElementById("popular")
+const newest=document.getElementById("new")
+
+trending.innerHTML=games.slice(0,3).map(gameCard).join("")
+popular.innerHTML=games.slice(3,6).map(gameCard).join("")
+newest.innerHTML=games.slice(6).map(gameCard).join("")
+
+}
+
+function toggleFav(e,name){
+e.stopPropagation()
+
+if(favorites.includes(name)){
+favorites=favorites.filter(f=>f!==name)
+}else{
+favorites.push(name)
+}
+
+localStorage.setItem("favorites",JSON.stringify(favorites))
+renderSections()
+}
+
+function showFavorites(){
+
+home.style.display="none"
+favoritesPage.style.display="block"
+
+gamePage.style.display="none"
+
+const grid=document.getElementById("favGrid")
+
+const favGames=games.filter(g=>favorites.includes(g.name))
+
+grid.innerHTML=favGames.map(gameCard).join("")
+
+}
+
+function openGame(name){
+
+const game=games.find(g=>g.name===name)
+
+home.style.display="none"
+favorites.style.display="none"
+
+gamePage.style.display="block"
+
+
+gameFrame.src=game.url
+
+gameTitle.innerText=game.name
+
+renderRelated(name)
+
+}
+
+function renderRelated(current){
+
+const others=games.filter(g=>g.name!==current)
+
+related.innerHTML=others.slice(0,6).map(g=>`
+<div class="small-card" onclick="openGame('${g.name}')">
+<img src="${g.thumb}">
+<div>${g.name}</div>
+</div>`).join("")
+
+}
+
+function showHome(){
+
+home.style.display="block"
+favorites.style.display="none"
+
+gamePage.style.display="none"
+
+gameFrame.src=""
+
+}
+
+renderSections()
+
+</script>
+
+</body>
+</html>
